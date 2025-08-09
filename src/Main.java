@@ -66,7 +66,12 @@ public class Main {
                         break;
                 }
         }
-
+        if (files.size()==0) {
+            System.out.println("Отсутсвует имя файла для чтения!");
+            PrintUsage();
+        }
+        int u=0;
+        System.out.println("окончание программы!");
 
     }
 
