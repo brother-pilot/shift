@@ -1,6 +1,14 @@
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
@@ -13,6 +21,12 @@ public class Main {
     private static ArrayList<String> files = new ArrayList<>();
 
     private static final String[] options = new String[] { "-o","-p","-a","-s","-f" };
+
+    private static ArrayList<String> data = new ArrayList<>();
+    private static ArrayList<Long> dataLong = new ArrayList<>();
+    private static ArrayList<Double> dataDouble = new ArrayList<>();
+    private static ArrayList<String> dataString = new ArrayList<>();
+
 
     public static void main(String[] args) {
         if (args.length == 0) {
@@ -70,9 +84,96 @@ public class Main {
             System.out.println("Отсутсвует имя файла для чтения!");
             PrintUsage();
         }
-        int u=0;
-        System.out.println("окончание программы!");
 
+        ReadFiles();
+        PrepareData();
+        PrintStatistic();
+        WriteFiles();
+        System.out.println("Программа закончила свою работу!");
+    }
+
+
+
+    private static void PrepareData() {
+        for (String l : data) {
+            if (isLong(l) ) {
+                dataLong.add(Long.parseLong(l));
+            }
+            else if (isDouble(l))
+                dataDouble.add(Double.parseDouble(l));
+            else
+                dataString.add(l);
+        }
+    }
+
+    private static void PrintStatistic() {
+        if (simpleStatistic)
+            System.out.println("Количество элементов в файлах: "+data.size());
+        if (fullStatistic) {
+            var longSum = dataLong.stream()
+                    .mapToLong(l -> l)
+                    .sum();
+            System.out.println("Данные для целых чисел:\n" +
+                    "минимальное - " + Collections.min(dataLong) + "\n" +
+                    "максимальное - " + Collections.max(dataLong) + "\n" +
+                    "сумма - " + longSum + "\n" +
+                    "среднее - " + longSum/dataLong.size());
+            var soubleSum = dataDouble.stream()
+                    .mapToDouble(l -> l)
+                    .sum();
+            System.out.println("Данные для вещественных чисел:\n" +
+                    "минимальное - " + Collections.min(dataDouble) + "\n" +
+                    "максимальное - " + Collections.max(dataDouble) + "\n" +
+                    "сумма - " + soubleSum + "\n" +
+                    "среднее - " + soubleSum/dataDouble.size());
+            System.out.println("Данные для строк:\n" +
+                    "количество строк - " + dataString.size() + "\n" +
+                    "длина самой короткой строки - " + dataString.stream()
+                    .mapToInt(String::length).min().getAsInt() + "\n" +
+                    "длина самой длинной строки  - " + dataString.stream()
+                    .mapToInt(String::length).max().getAsInt());
+        }
+
+    }
+
+    private static boolean isLong(String str) {
+        try {
+            Long.parseLong(str);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static boolean isDouble(String str) {
+        try {
+            Double.parseDouble(str);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static void WriteFiles() {
+
+    }
+
+    private static void ReadFiles() {
+        String projectPath = System.getProperty("user.dir");
+        for (String f : files) {
+            BufferedReader reader;
+            try {
+                reader = new BufferedReader(new FileReader(projectPath+"/src/"+f));
+                String line = reader.readLine();
+                while (line != null) {
+                    data.add(line);
+                    line = reader.readLine();
+                }
+                reader.close();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
     }
 
     private static boolean CheckOptionValue(String[] args, int i) {
