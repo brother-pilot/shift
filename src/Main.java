@@ -1,9 +1,9 @@
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.FileReader;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -13,8 +13,8 @@ import java.util.stream.Stream;
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class Main {
-    private static Path pathForSaveResult;
-    private static String prefixNameForFileResult;
+    private static String pathForSaveResult="";
+    private static String prefixNameForFileResult="";
     private static boolean replaceDataInFileResult = false;
     private static boolean simpleStatistic = false;
     private static boolean fullStatistic = false;
@@ -51,8 +51,8 @@ public class Main {
                 String opt = args[i];
                 switch (opt) {
                     case "-o":
-                        if (CheckOptionValue(args,i)&&CheckFileName(args[i + 1])) {
-                            pathForSaveResult= Paths.get(args[i+1]);
+                        if (CheckOptionValue(args,i)&&CheckPath(args[i + 1])) {
+                            pathForSaveResult= args[i+1];
                             fOption=true;
                             break;
                         }
@@ -88,10 +88,44 @@ public class Main {
         ReadFiles();
         PrepareData();
         PrintStatistic();
-        WriteFiles();
+        WriteFiles(dataLong,"integers.txt");
+        WriteFiles(dataDouble,"floats.txt");
+        WriteFiles(dataString,"strings.txt");
         System.out.println("Программа закончила свою работу!");
     }
 
+    private static boolean CheckPath(String path) {
+        if (path == null || path.isEmpty()) {
+            System.out.println("Ошибка! пустой путь!");
+            return false;
+        }
+
+        //вообще то это не все символы которые нельзя и плюс еще зависит от ОС и ее версии
+        if (path.matches(".*[*?<>|].*")) {
+            System.out.println("Ошибка! недопустимый символ в пути!");
+            return false;
+        }
+
+        if (path.trim().isEmpty()) {
+            System.out.println("Ошибка! Путь не может состоять только из пробелов!");
+            return false;
+        }
+
+        if (path.length()>=50){
+            System.out.println("Ошибка! Путь не может быть длиннее 50 символов!");
+            return false;
+        }
+
+        try {
+            Path testPath = Paths.get(path);
+            //достаточно много нюансов в пути пропускается!!!!
+        } catch (Exception e) {
+            System.out.println("Ошибка создания пути к файлу!");
+            return false;
+        }
+
+        return true;
+    }
 
 
     private static void PrepareData() {
@@ -154,8 +188,40 @@ public class Main {
         }
     }
 
-    private static void WriteFiles() {
+    private static <E> void WriteFiles(ArrayList<E> data,String fileEndForSave) {
 
+        if (data.size()==0)
+            return;
+        String projectPath = System.getProperty("user.dir");
+        Path path;
+        Path directory;
+
+        try {
+            if(pathForSaveResult.toString()=="")
+                path = Paths.get(projectPath,prefixNameForFileResult+fileEndForSave);
+            else {
+                path = Paths.get(pathForSaveResult, prefixNameForFileResult + fileEndForSave);
+                directory = Files.createDirectory(path);
+            }
+        } catch (Exception e) {
+            System.out.println("Ошибка создания пути к файлу! "+e.getMessage()+" Возможно отсутствуют необходимые права или задан не корретный путь!");
+            return;
+        }
+
+        StandardOpenOption optCr = StandardOpenOption.CREATE;
+        if (replaceDataInFileResult&&Files.exists(path))
+            optCr = StandardOpenOption.APPEND;
+
+        path.normalize();
+        try (BufferedWriter bw = Files.newBufferedWriter(path, StandardCharsets.UTF_8, optCr)) {
+                for (var line : data) {
+                    bw.write(line.toString());
+                    bw.newLine();
+                }
+        } catch (Exception e) {
+            System.out.println("Ошибка сохранения файла! "+e.getMessage()+" Возможно задан не корретный путь!");
+            return;
+        }
     }
 
     private static void ReadFiles() {
