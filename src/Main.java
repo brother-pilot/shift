@@ -41,6 +41,8 @@ public class Main {
             }
         }
 
+        FileController fc=new FileController();
+
         boolean fOption = false;
         for (int i = 0; i < args.length; i++) {
             // обрабатываем опции в порядке появления
@@ -51,7 +53,7 @@ public class Main {
                 String opt = args[i];
                 switch (opt) {
                     case "-o":
-                        if (CheckOptionValue(args,i)&&CheckPath(args[i + 1])) {
+                        if (CheckOptionValue(args,i)&&fc.CheckPath(args[i + 1])) {
                             pathForSaveResult= args[i+1];
                             fOption=true;
                             break;
@@ -59,7 +61,7 @@ public class Main {
                         else
                             PrintUsage();
                     case "-p":
-                        if (CheckOptionValue(args,i)&&CheckFileName(args[i + 1])) {
+                        if (CheckOptionValue(args,i)&&fc.CheckFileName(args[i + 1])) {
                             prefixNameForFileResult = args[i + 1];
                             fOption=true;
                             break;
@@ -85,48 +87,47 @@ public class Main {
             PrintUsage();
         }
 
-        ReadFiles();
+        data =fc.ReadFiles(files);
         PrepareData();
         PrintStatistic();
-        WriteFiles(dataLong,"integers.txt");
-        WriteFiles(dataDouble,"floats.txt");
-        WriteFiles(dataString,"strings.txt");
+        fc.WriteFiles(dataLong,"integers.txt",pathForSaveResult, prefixNameForFileResult, replaceDataInFileResult);
+        fc.WriteFiles(dataDouble,"floats.txt",pathForSaveResult, prefixNameForFileResult, replaceDataInFileResult);
+        fc.WriteFiles(dataString,"strings.txt",pathForSaveResult, prefixNameForFileResult, replaceDataInFileResult);
         System.out.println("Программа закончила свою работу!");
     }
 
-    private static boolean CheckPath(String path) {
-        if (path == null || path.isEmpty()) {
-            System.out.println("Ошибка! пустой путь!");
-            return false;
-        }
-
-        //вообще то это не все символы которые нельзя и плюс еще зависит от ОС и ее версии
-        if (path.matches(".*[*?<>|].*")) {
-            System.out.println("Ошибка! недопустимый символ в пути!");
-            return false;
-        }
-
-        if (path.trim().isEmpty()) {
-            System.out.println("Ошибка! Путь не может состоять только из пробелов!");
-            return false;
-        }
-
-        if (path.length()>=50){
-            System.out.println("Ошибка! Путь не может быть длиннее 50 символов!");
-            return false;
-        }
-
+    private static boolean CheckOptionValue(String[] args, int i) {
+        //проверяется что значение опции вообще существует (если последняя опция) и что оно не пустое
         try {
-            Path testPath = Paths.get(path);
-            //достаточно много нюансов в пути пропускается!!!!
-        } catch (Exception e) {
-            System.out.println("Ошибка создания пути к файлу!");
+            for (String opt : options) {
+                if (opt==args[i+1]) {
+                    System.out.println("Пустое значение опции!");
+                    return false;
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            System.out.println("Ошибка! Некорректное значение опции!");
+            PrintUsage();
             return false;
         }
-
         return true;
     }
 
+    private static void PrintUsage() {
+        System.out.println("Для запуска прогаммы используются следующие опции:\n" +
+                "-o задает путь для сохранения результатов.Пример использования: C:\\result\\;\n" +
+                "-p задает префикс имен выходных файлов;\n" +
+                "-a задает режим добавления в существующие файлы результатов. По умолчанию файлы результатов перезаписываются;\n" +
+                "-s использование краткой статистики. Краткая статистика содержит \n" +
+                "       только количество элементов записанных в исходящие файлы;\n" +
+                "-f полная статистика. Полная статистика для чисел\n" +
+                "       дополнительно содержит минимальное и максимальное значения, сумма и среднее.\n" +
+                "       Полная статистика для строк, помимо их количества, содержит также размер самой\n" +
+                "       короткой строки и самой длинной");
+        System.exit(0);
+    }
 
     private static void PrepareData() {
         for (String l : data) {
@@ -137,6 +138,24 @@ public class Main {
                 dataDouble.add(Double.parseDouble(l));
             else
                 dataString.add(l);
+        }
+    }
+
+    private static boolean isLong(String str) {
+        try {
+            Long.parseLong(str);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static boolean isDouble(String str) {
+        try {
+            Double.parseDouble(str);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
         }
     }
 
@@ -170,135 +189,4 @@ public class Main {
 
     }
 
-    private static boolean isLong(String str) {
-        try {
-            Long.parseLong(str);
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-    }
-
-    private static boolean isDouble(String str) {
-        try {
-            Double.parseDouble(str);
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-    }
-
-    private static <E> void WriteFiles(ArrayList<E> data,String fileEndForSave) {
-
-        if (data.size()==0)
-            return;
-        String projectPath = System.getProperty("user.dir");
-        Path path;
-        Path directory;
-
-        try {
-            if(pathForSaveResult.toString()=="")
-                path = Paths.get(projectPath,prefixNameForFileResult+fileEndForSave);
-            else {
-                path = Paths.get(pathForSaveResult, prefixNameForFileResult + fileEndForSave);
-                directory = Files.createDirectory(path);
-            }
-        } catch (Exception e) {
-            System.out.println("Ошибка создания пути к файлу! "+e.getMessage()+" Возможно отсутствуют необходимые права или задан не корретный путь!");
-            return;
-        }
-
-        StandardOpenOption optCr = StandardOpenOption.CREATE;
-        if (replaceDataInFileResult&&Files.exists(path))
-            optCr = StandardOpenOption.APPEND;
-
-        path.normalize();
-        try (BufferedWriter bw = Files.newBufferedWriter(path, StandardCharsets.UTF_8, optCr)) {
-                for (var line : data) {
-                    bw.write(line.toString());
-                    bw.newLine();
-                }
-        } catch (Exception e) {
-            System.out.println("Ошибка сохранения файла! "+e.getMessage()+" Возможно задан не корретный путь!");
-            return;
-        }
-    }
-
-    private static void ReadFiles() {
-        String projectPath = System.getProperty("user.dir");
-        for (String f : files) {
-            BufferedReader reader;
-            try {
-                reader = new BufferedReader(new FileReader(projectPath+"/src/"+f));
-                String line = reader.readLine();
-                while (line != null) {
-                    data.add(line);
-                    line = reader.readLine();
-                }
-                reader.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }
-    }
-
-    private static boolean CheckOptionValue(String[] args, int i) {
-        //проверяется что значение опции вообще существует (если последняя опция) и что оно не пустое
-        try {
-            for (String opt : options) {
-                if (opt==args[i+1]) {
-                    System.out.println("Пустое значение опции!");
-                    return false;
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            System.out.println("Ошибка! Некорректное значение опции!");
-            PrintUsage();
-            return false;
-        }
-        return true;
-    }
-
-    private static boolean CheckFileName(String name) {
-
-        if (name == null || name.isEmpty()) {
-            System.out.println("Ошибка! пустое имя файла!");
-            return false;
-        }
-
-        //вообще то это не все символы которые нельзя и плюс еще зависит от ОС и ее версии
-        if (name.matches(".*[\\\\/:*?\"<>|].*")) {
-            System.out.println("Ошибка! недопустимый символ в имени файла!");
-            return false;
-        }
-
-        if (name.trim().isEmpty()) {
-            System.out.println("Ошибка! Имя файла не может состоять только из пробелов!");
-            return false;
-        }
-
-        if (name.length()>=30){
-            System.out.println("Ошибка! Имя файла не может быть длиннее 30 символов!");
-            return false;
-        }
-
-        return true;
-    }
-
-
-    private static void PrintUsage() {
-        System.out.println("Для запуска прогаммы используются следующие опции:\n" +
-                "-o задает путь для сохранения результатов.Пример использования: C:\\result\\;\n" +
-                "-p задает префикс имен выходных файлов;\n" +
-                "-a задает режим добавления в существующие файлы результатов. По умолчанию файлы результатов перезаписываются;\n" +
-                "-s использование краткой статистики. Краткая статистика содержит \n" +
-                "       только количество элементов записанных в исходящие файлы;\n" +
-                "-f полная статистика. Полная статистика для чисел\n" +
-                "       дополнительно содержит минимальное и максимальное значения, сумма и среднее.\n" +
-                "       Полная статистика для строк, помимо их количества, содержит также размер самой\n" +
-                "       короткой строки и самой длинной");
-        System.exit(0);
-    }
 }
