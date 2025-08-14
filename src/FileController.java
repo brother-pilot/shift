@@ -17,7 +17,7 @@ public class FileController {
         for (String f : files) {
             BufferedReader reader;
             try {
-                reader = new BufferedReader(new FileReader(projectPath+"/src/"+f));
+                reader = new BufferedReader(new FileReader(projectPath+"\\"+f));
                 String line = reader.readLine();
                 while (line != null) {
                     data.add(line);

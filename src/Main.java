@@ -1,17 +1,7 @@
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.FileReader;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+
 public class Main {
     private static String pathForSaveResult="";
     private static String prefixNameForFileResult="";
@@ -117,7 +107,7 @@ public class Main {
 
     private static void PrintUsage() {
         System.out.println("Для запуска прогаммы используются следующие опции:\n" +
-                "-o задает путь для сохранения результатов.Пример использования: C:\\result\\;\n" +
+                "-o задает путь для сохранения результатов.Пример использования опции: -o C:\\result\\;\n" +
                 "-p задает префикс имен выходных файлов;\n" +
                 "-a задает режим добавления в существующие файлы результатов. По умолчанию файлы результатов перезаписываются;\n" +
                 "-s использование краткой статистики. Краткая статистика содержит \n" +
